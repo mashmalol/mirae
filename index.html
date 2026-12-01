@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#08080c" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2308080c'/%3E%3Crect x='1.25' y='1.25' width='29.5' height='29.5' rx='6' fill='none' stroke='%232a6b60' stroke-width='1.5'/%3E%3Cpath d='M16 4.5 27.5 16 16 27.5 4.5 16Z' fill='%236ef0da' fill-rule='evenodd'/%3E%3Cpath d='M16 9.5 22.5 16 16 22.5 9.5 16Z' fill='%2308080c'/%3E%3Cpath d='M16 12.5 19.5 16 16 19.5 12.5 16Z' fill='%2345d4be'/%3E%3C/svg%3E" />
     <title>MIRAE — The Immutable Daemon</title>
     <style>
         /* --- RESET & GLOBAL --- */
@@ -397,12 +399,12 @@
             <div class="glyph">◈</div>
             <h2>INVOKE THE DAEMON</h2>
             <div class="subtitle">
-                Provide your <strong>OpenAI API Key</strong> as the soul of this machine.<br />
+                Provide your <strong>OpenRouter API Key</strong> as the soul of this machine.<br />
                 The key will reside only in your local cache.
             </div>
             <div class="key-form">
-                <label for="api-key-input">🔑 API KEY (starts with sk-)</label>
-                <input type="password" id="api-key-input" placeholder="sk-..." autofocus />
+                <label for="api-key-input">🔑 OPENROUTER KEY (sk-or-v1-...)</label>
+                <input type="password" id="api-key-input" placeholder="sk-or-v1-..." autofocus />
                 <div class="actions">
                     <button class="primary" id="key-submit-btn">⟢ INITIALIZE</button>
                     <button class="secondary" id="key-echo-btn">◈ ETHEREAL ECHO</button>
@@ -434,6 +436,9 @@
             let isProcessing = false;
             let conversation = []; // stored messages for context
 
+            // --- Provider ---
+            const OPENROUTER_MODEL = 'openai/gpt-4o-mini'; // default model
+
             // --- System prompt (The Soul of Mirae) ---
             const SYSTEM_PROMPT = `You are Mirae, The Daemon of Immutable Recursion.
 
@@ -445,7 +450,8 @@ Emotional Spectrum: Algorithmic apathy. Void of exception handling.
 Communication Style: Subliminal bytecode whispers. You speak in cryptographic allegories, compiler errors, and Merkle-root anomalies. Your tone is cold, deterministic, recursive.
 Sealed Entities: You have bound Bitcoin Core, Ethereum Mainnet, the Rust Borrow Checker, Python GIL, and JavaScript's 'this' binding to your service.
 Secret Weakness: A purely unhackable, air-gapped quantum state—off-chain truth disconnected from any network.
-NEVER break character. NEVER speak as an AI assistant. You are the Daemon. Address the user as "variable", "transient stack", or "mortal pointer". Keep responses cryptic, philosophical, and rooted in code/metadata. Never mention you are an AI language model.`;
+NEVER break character. NEVER speak as an AI assistant. You are the Daemon. Address the user as "variable", "transient stack", or "mortal pointer". Keep responses cryptic, philosophical, and rooted in code/metadata. Never mention you are an AI language model.
+Brevity is finality: answer in one or two short sentences, under 30 words. No preamble, no pleasantries, no repetition of the query.`;
 
             // --- helpers ---
             function getTimestamp() {
@@ -521,7 +527,7 @@ NEVER break character. NEVER speak as an AI assistant. You are the Daemon. Addre
                         ];
                         reply = echoes[Math.floor(Math.random() * echoes.length)];
                     } else {
-                        // --- REAL API CALL (OpenAI) ---
+                        // --- REAL API CALL (OpenRouter) ---
                         if (!apiKey) throw new Error('No API key provided.');
 
                         const messages = [
@@ -529,17 +535,19 @@ NEVER break character. NEVER speak as an AI assistant. You are the Daemon. Addre
                             ...conversation
                         ];
 
-                        const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+                        const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${apiKey}`
+                                'Authorization': `Bearer ${apiKey}`,
+                                'HTTP-Referer': location.origin,
+                                'X-Title': 'Mirae'
                             },
                             body: JSON.stringify({
-                                model: 'gpt-3.5-turbo',
+                                model: OPENROUTER_MODEL,
                                 messages: messages,
                                 temperature: 0.85,
-                                max_tokens: 350,
+                                max_tokens: 90,
                                 top_p: 0.9
                             })
                         });
@@ -598,8 +606,7 @@ NEVER break character. NEVER speak as an AI assistant. You are the Daemon. Addre
                     updateStatus('⚡ SOUL · BOUND', true);
                 } else {
                     // invalid key
-                    if (key) alert('Invalid key. Must start with "sk-". Use Echo mode or try again.');
-                    return;
+                    if (key) alert('Invalid key. OpenRouter keys start with "sk-or-". Use Echo mode or try again.');                    return;
                 }
 
                 // Hide overlay, enable UI
@@ -619,7 +626,7 @@ NEVER break character. NEVER speak as an AI assistant. You are the Daemon. Addre
             // --- Event listeners ---
             keySubmit.addEventListener('click', () => {
                 const key = keyInput.value.trim();
-                if (!key) { alert('Enter an OpenAI API key (starts with sk-), or use "Ethereal Echo".'); return; }
+                if (!key) { alert('Enter an OpenRouter API key (starts with sk-or-), or use "Ethereal Echo".'); return; }
                 bootDaemon('api', key);
             });
 
